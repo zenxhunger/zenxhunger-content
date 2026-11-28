@@ -12,6 +12,7 @@ export const TAGS = [
   { zh: "扑克", en: "Poker" },
   { zh: "旅行", en: "Travel" },
   { zh: "学习", en: "Learning" },
+  { zh: "教育", en: "Education" },
   { zh: "人性", en: "Human Nature" },
   { zh: "财富", en: "Wealth" },
 ] as const;
