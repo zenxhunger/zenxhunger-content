@@ -13,7 +13,7 @@ seriesOrder: 1
 translationKey: studio/ai-games-future-education
 cover: ../_assets/ai-games-future-education/cover.jpg
 coverAlt: "深炭黑纸纹底色上，一个象牙白色的孩童剪影沿着石板路稳步向前，前方一道青绿色的无面剪影单膝俯身，正把下一块暖金色边缘的石板轻轻铺入黑暗之中"
-draft: true
+draft: false
 ---
 
 今年花了两个下午，我带着两个外甥（一个 9 岁，一个 7 岁），分别用 ChatGPT 和 Gemini 做了两款可以联机玩的游戏（在线合集：[Ethvan's Game](https://zenxhunger.github.io/ethvans-game/)）。整个过程像一扇小窗户，让我从一个很具体的切面，亲身感受到时代的巨变，以及随之而来的每个家庭的新课题。
@@ -52,7 +52,7 @@ draft: true
 
 第二天他们继续迭代，没灵感时，不用我教，也知道直接问 Gemini 的建议，一口气加上了角色衣橱、金币系统、商店升级、跨设备账号——甚至发现金币太好赚时，主动要求调低赢局奖励，也明确否决了 AI 惯用的机甲套路（`"no carrot mech or soda mech"`）。更有意思的是大外甥对 AI 态度的微妙变化：从第一天客客气气的 `"Mr. Gemini"`，变成了第二天毫不客气的 `"please fix that right now"`。我哭笑不得地提醒他：「我们工程团队只有一个人。」
 
-临走前，我告诉他们，以后想继续开发这个游戏，得申请自己的 GitHub 账号。两个孩子非常自然地接受了这个概念——于是就有了文章开头那个开源仓库，他们现在已经是正式的 collaborators。
+临走前，我告诉他们，以后想继续开发这个游戏，得申请自己的 GitHub 账号。两个孩子非常自然地接受了这个概念——于是就有了文末那个开源仓库，他们现在已经是正式的 collaborators。
 
 ![第二次合作做的原创漫画游戏《Foodland》实机画面](../_assets/ai-games-future-education/foodland-gameplay.png "感恩节从手绘漫画起步的《Junk Food VS Healthy Stuff》（Foodland）：两天迭代出三天剧情、联机、商店与跨设备账号|full|natural")
 
