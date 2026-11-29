@@ -13,7 +13,7 @@ draft: true
 
 关于强化学习最核心的 **10 个概念**（从策略梯度、基线、Critic、GAE 到 PPO Clip 与工程实现细节）以及四篇里程碑论文的演进脉络，会在配套讲解视频里完整覆盖（*视频制作中，上线后在此嵌入播放卡片*）。
 
-光看概念和公式总归隔着一层雾——哪怕道理都听懂了，真盯着训练曲线时依然容易一头雾水。为了把这 10 个概念真正变成自己的直觉，我让 Antigravtiy + Gemini Neon 帮我在本地 M2 MacBook（CPU）上用 **JAX** 搭了一套 4 组对照实验：不调用现成的强化学习黑盒库，而是把关键步骤直接摊开在代码里方便看清每一步在干嘛，再拿一份成熟的 PyTorch 参考实现（CleanRL）做跨框架对账；接着由我自己在终端里一步步改参数、拔开关、亲眼看曲线怎么炸又怎么救活。全部代码与复现脚本已开源在 [GitHub 仓库 `ai-paper-learning/03_rl_from_scratch`](https://github.com/zenxhunger/ai-paper-learning/tree/main/03_rl_from_scratch)。
+光看概念和公式总归隔着一层雾——哪怕道理都听懂了，真盯着训练曲线时依然容易一头雾水。为了把这 10 个概念变成直觉，我让 Antigravity + Gemini Neon 帮我在本地 M2 MacBook 上用 **JAX** 写了一套 4 组对照实验（不套现成 RL 库，另用 PyTorch 的 CleanRL 对账），跑了几轮参数对照，看每个开关到底怎么影响曲线。全部代码与复现脚本已开源在 [GitHub 仓库 `ai-paper-learning/03_rl_from_scratch`](https://github.com/zenxhunger/ai-paper-learning/tree/main/03_rl_from_scratch)。
 
 ---
 
