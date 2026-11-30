@@ -1,5 +1,5 @@
 ---
-title: "适可而止：PPO 为什么要限制每次更新"
+title: "PPO 为什么要限制每次更新？"
 description: "同一批数据多用几次，策略为什么可能突然变差？"
 pubDate: 2026-11-29
 status: "起"
@@ -12,7 +12,7 @@ seriesOrder: 4
 draft: true
 ---
 
-[上一篇](/studio/rl-gae)结尾留了一个问题：每批数据只用来更新一次策略，太浪费了；多用几次，又会怎么样？这一篇是**实验三**，讲 PPO 的 Clip（概念 8–9），环境换回[第 1 篇](/studio/rl-fundamentals)的 CartPole：每撑住一步得 1 分，满分 500 分。
+[上一篇](/studio/rl-gae)结尾留了一个问题：每批数据只用来更新一次策略，太浪费了；多用几次，又会怎么样？这一篇是**实验三**，讲 PPO 的 Clip（概念 [8](/studio/rl-concepts#8-策略分布漂移与信任域)、[9](/studio/rl-concepts#9-概率比值截断)），环境换回[第 1 篇](/studio/rl-fundamentals)的 CartPole：每撑住一步得 1 分，满分 500 分。
 
 ## 同一批数据，反复用 10 轮
 
