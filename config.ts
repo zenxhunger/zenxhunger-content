@@ -21,12 +21,20 @@ const baseSchema = ({ image }: { image: () => z.ZodTypeAny }) => z.object({
   bookId: z.string().min(1).optional(),
   seriesId: z.string().min(1).optional(),
   seriesOrder: z.number().int().positive().optional(),
+  seriesHub: z.boolean().optional(), // 系列入口：首页用它代表整个系列，不编号
+  seriesTotal: z.number().int().positive().optional(), // 写在入口里：计划一共几篇（不算入口）
   related: z.array(z.string().min(1)).optional(), // 相关文章的 postKey（collection/slug）
   cover: image().optional(), // 卡片/分享用的题图，相对路径指向 _assets
   coverAlt: z.string().optional(),
 }).superRefine((data, ctx) => {
   if (data.updatedDate && data.updatedDate < data.pubDate) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['updatedDate'], message: '修订日期不能早于发布日期' });
+  }
+  if (data.seriesHub && (!data.seriesId || !data.series || !data.seriesTotal || data.seriesOrder)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['seriesHub'], message: '系列入口要写 seriesId、series 和 seriesTotal，不写 seriesOrder' });
+  }
+  if (data.seriesTotal && !data.seriesHub) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['seriesTotal'], message: 'seriesTotal 只写在系列入口里' });
   }
   const allowed: readonly string[] = tagNames(data.locale);
   for (const tag of data.tags) {
