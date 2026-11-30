@@ -14,6 +14,10 @@ draft: true
 
 [上一篇](/studio/rl-gae)结尾留了一个问题：每批数据只用来更新一次策略，太浪费了；多用几次，又会怎么样？这一篇是**实验三**，讲 PPO 的 Clip（概念 8–9），环境换回[第 1 篇](/studio/rl-fundamentals)的 CartPole：每撑住一步得 1 分，满分 500 分。
 
+下面是训练前后的真实对比，右边是用 PPO 训练出来的策略。
+
+![CartPole-v1 训练前后对比动图](../_assets/rl-fundamentals/demo_cartpole.gif "CartPole-v1 真实物理回放：左侧随机策略约 16 帧歪倒，右侧纯 JAX PPO 稳稳撑满 500 帧满分|full|natural")
+
 ## 同一批数据，反复用 10 轮
 
 第三组实验回到 `CartPole-v1`，把同一批 512 步采样数据**复用刷 `K = 10` 轮小批量更新**，只动 PPO 的核心安全绳 `--clip-eps`（概念 8–9），同时拉一份 CleanRL 风格的 PyTorch PPO 做跨框架对账。
