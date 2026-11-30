@@ -58,6 +58,8 @@ draft: true
 
 ![REINFORCE 折扣与基线对比曲线](../_assets/rl-fundamentals/01_reinforce.png "Module 01（纯 JAX）：CartPole-v1 上折扣因子与均值基线对回报与梯度范数的影响（5 seeds）|full|natural")
 
+![实验一三种策略物理回放对比](../_assets/rl-fundamentals/demo_exp01_reinforce.gif "实验一最终策略物理回放（seed 4）：中间只加 γ=0.99 不加基线的策略 141 帧歪倒，右侧加上 Baseline 后稳撑 500 帧满分|full|natural")
+
 对着图拆解三个最容易看懵的现象：
 
 1. **为什么 `γ = 0.99` 让梯度范数直接掉了一大半，却把得分搞砸了？**
@@ -85,6 +87,8 @@ draft: true
 
 ![GAE lambda 权衡曲线](../_assets/rl-fundamentals/02_gae_a2c.png "Module 02（纯 JAX）：Pendulum-v1 上 GAE λ 对回报与 Critic 解释方差（EV）的影响（5 seeds）|full|natural")
 
+![实验二三种 GAE 策略物理回放对比](../_assets/rl-fundamentals/demo_exp02_gae.gif "实验二 80k 步 1-epoch A2C 策略回放：左侧 λ=0.00 得分垫底（-1618），三组都还没能把杆子甩起立稳，直观暴露纯 1-epoch 采样效率太低|full|natural")
+
 这张图诚实暴露了两个非常值钱的工程直觉：
 
 1. **为什么红线（`λ = 0.00`）的 `EV = 0.93` 最高，成绩却一路掉到 `-1363`？**
@@ -108,6 +112,8 @@ draft: true
 
 ![PPO Clip 跳崖与三大诊断表盘](../_assets/rl-fundamentals/03_ppo_clip.png "Module 03（纯 JAX vs CleanRL PyTorch）：PPO Clip 对策略跳崖、Approx KL 漂移与 Clip Fraction 的影响（5 seeds）|full|natural")
 
+![实验三无 Clip 与有 Clip 策略物理回放对比](../_assets/rl-fundamentals/demo_exp03_ppo_clip.gif "实验三最终策略物理回放（seed 1）：左侧不加 Clip 跳崖后仅撑 38 帧就倒，右侧加上 ε=0.1 安全绳稳拿 500 帧满分|full|natural")
+
 三张子图合起来看，就是一线 RL 工程师每天排错盯的核心仪表盘：
 - **左图（Return）**：红线 `no_clip` 在 16k 步明明已经学会，19k 步一步迈太大直接跌下悬崖；白色虚线（CleanRL PyTorch）与我们的纯 JAX `clip_0.1` 几乎重合。
 - **中图（`Approx KL` 对数轴）**：四条线按刹车松紧排成完美阶梯，`no_clip` 的策略漂移比 `clip_0.1` 大了 **300 倍**。工程经验上，`approx_kl` 一旦飙过 `0.05–0.1`，通常就是跳崖前兆。
@@ -127,6 +133,8 @@ draft: true
 | **`no_obs_rew_norm`（去掉观测与奖励归一化）** | **`-1171.9 ± 85.7`** | **`195.34`** | **梯度暴涨 425 倍**，在 `-1600` 负分尺度上原地躺平 |
 
 ![PPO 工程细节消融与 10 种子分叉](../_assets/rl-fundamentals/04_details_and_seeds.png "Module 04（纯 JAX）：Pendulum-v1 工程细节逐项消融与同一 PPO 跑 10 个随机种子的分叉（Welch p=0.0146）|full|natural")
+
+![实验四细节消融策略物理回放对比](../_assets/rl-fundamentals/demo_exp04_details.gif "实验四 80k 步早期爬坡策略回放：左为关掉观测与奖励归一化，右为完整 PPO（80k 步尚在爬坡初期，彻底甩起立稳见文首 160k 步实录）|full|natural")
 
 两个直接对应概念 10 的硬核结论：
 1. **并不是 37 个细节同等致命，但“数值尺度归一化”是真的救命开关**：在 `Pendulum` 这种原始奖励高达 `-1600` 的环境里，拔掉 `RunningMeanStd` 观测与奖励缩放后，梯度中位数瞬间从 `0.46` 炸到 `195.34`（425 倍），整条红线彻底卡死。
