@@ -48,17 +48,104 @@ draft: true
 
 ## 实验一（概念 1–4）：梯度变小了，小车为什么没有撑得更久？
 
-REINFORCE（Williams, 1992）的训练就是重复 120 轮同样的事：用当前策略玩 5 局，给每一次推车算一个**权重**，再按权重更新策略。权重是正数，就提高当时那个动作的概率；是负数，就降低。绝对值越大，影响越大。
+REINFORCE（Williams, 1992）把同样的事重复 120 轮：用当前策略玩 5 局，给每一次推车算一个**权重** `w`，再按权重更新策略。三辆车只有算 `w` 的方法不同：
 
-最直接的权重，是从这一步到本局结束一共拿了多少分。三辆车只有算权重的方法不同：
-
-| 小车 | 怎么算权重 | 对应概念 |
+| 小车 | `w` 怎么算 | 对应概念 |
 | --- | --- | --- |
-| 🔴 红车 | 后面的得分直接相加（`γ = 1`） | 策略梯度、功劳分配 |
-| 🟡 黄车 | 越往后的得分越打折（`γ = 0.99`） | 加上折扣因子 |
-| 🟢 绿车 | 和黄车一样打折，再减去这 5 局所有步的平均权重 | 再加上基线 |
+| 🔴 红车 | `w = G`，`γ = 1`：后面的得分直接相加 | 策略梯度、功劳分配 |
+| 🟡 黄车 | `w = G`，`γ = 0.99`：越往后的得分越打折 | 加上折扣因子 |
+| 🟢 绿车 | `w = G − b`，`γ = 0.99`：打折后，再减去平均回报 | 再加上基线 |
 
-下面的动画和图都用这三种颜色，**①②③④ 始终指第 10、60、100、120 轮**。
+### 先拆公式：一轮训练怎么更新策略？
+
+假设这一轮只有两局：一局撑了 3 步，一局撑了 2 步。下面用绿车的算法，从头算一遍。
+
+#### 第 1 步：从后往前，算每一步的回报 `G`
+
+<!-- LaTeX: G_t = r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \cdots -->
+<div class="formula"><math display="block"><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><mo>⋯</mo></math></div>
+
+`r` 是每一步拿到的得分，CartPole 里都是 1。`G` 是**从这一步到这一局结束**的得分之和，越往后的得分打折越多。
+
+从后往前算更简单：**这一步的 `G` = 这一步的得分 + 0.99 × 下一步的 `G`**。撑了 3 步的那局：
+
+- 第 3 步：`1`
+- 第 2 步：`1 + 0.99 × 1 = 1.99`
+- 第 1 步：`1 + 0.99 × 1.99 ≈ 2.97`
+
+#### 第 2 步：把所有步的 `G` 取平均，得到基线 `b`
+
+<!-- LaTeX: b = \frac{1}{N}\sum_{i=1}^{N} G_i -->
+<div class="formula"><math display="block"><mi>b</mi><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>G</mi><mi>i</mi></msub></math></div>
+
+<!-- LaTeX: w_i = G_i - b -->
+<div class="formula"><math display="block"><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><msub><mi>G</mi><mi>i</mi></msub><mo>−</mo><mi>b</mi></math></div>
+
+`N` 是**这一轮所有局加起来的总步数**，`i` 是其中的第几步。这里 `N = 3 + 2 = 5`，所以 `b = (2.97 + 1.99 + 1 + 1.99 + 1) ÷ 5 ≈ 1.79`。每一步的权重，就是自己的 `G` 减去这个 `b`：
+
+| 哪一步 | 回报 `G` | 减去 `b = 1.79`，得到 `w` |
+| --- | ---: | ---: |
+| 第一局，第 1 步 | 2.97 | **+1.18** |
+| 第一局，第 2 步 | 1.99 | **+0.20** |
+| 第一局，第 3 步 | 1.00 | **−0.79** |
+| 第二局，第 1 步 | 1.99 | **+0.20** |
+| 第二局，第 2 步 | 1.00 | **−0.79** |
+
+所以 `b` 是“平均回报”，`w` 是“比平均回报高多少或低多少”。**`w` 为正，说明这一步的 `G` 高于平均；为负，说明低于平均。** 减完以后，所有 `w` 加起来正好是 0。红车和黄车跳过这一步，直接令 `w = G`。
+
+“平均”很容易理解错。后面动画里第 60 轮的黄车，5 局分别撑了 376、162、371、172、307 步，有三个数都可以叫平均：
+
+| 怎么算 | 结果 | 是不是 `b` |
+| --- | ---: | --- |
+| 把全部 1,388 步的 `G` 加起来（约 93,917），再除以 1,388 | **67.7** | **是** |
+| 5 局的步数取平均，也就是得分图上的点 | 277.6 | 不是 |
+| 只取每局第 1 步的 `G`，再平均 | 90.7 | 不是 |
+
+#### 第 3 步：用 `w` 决定每个动作该推高还是压低
+
+策略是一个神经网络，`θ` 代表它的全部参数。输入当前状态 `s`，它会输出向左和向右的概率，再按概率抽一个动作 `a`。我们要让下面这个数变小：
+
+<!-- LaTeX: L(\theta) = -\frac{1}{N}\sum_{i=1}^{N} w_i \log \pi_\theta(a_i \mid s_i) -->
+<div class="formula"><math display="block"><mi>L</mi><mrow><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>w</mi><mi>i</mi></msub><mi mathvariant="normal">log</mi><mspace width="0.17em"/><mrow><msub><mi>π</mi><mi>θ</mi></msub><mrow><mo stretchy="false">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo stretchy="false">|</mo><msub><mi>s</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mrow></math></div>
+
+| 符号 | 意思 |
+| --- | --- |
+| `s`、`a` | 当时的状态，以及实际抽到的动作 |
+| `π(a｜s)` | 当前策略在这个状态下，选这个动作的概率 |
+| `w` | 第 2 步算出的权重。更新时把它当成固定的数，不会反过来改它 |
+| 前面的负号 | 优化器总是让 `L` 变小；加上负号，就等于让 `w × log π` 变大 |
+
+每次只看一步：
+
+- **`w` 为正**：要让 `L` 变小，就要**提高**这个动作的概率。
+- **`w` 为负**：要让 `L` 变小，就要**降低**这个动作的概率。
+- **`w` 的绝对值越大**，这一步对更新的影响越大。
+
+**为什么要用 `log`？** 概率高的动作本来就更常被抽到。如果直接累加概率的梯度，它会因为出现得多而被重复计算。`log π` 的梯度等于“`π` 的梯度 ÷ `π`”，除以 `π` 正好抵消了这个影响。所以，只用抽到的动作，也能估计出怎样调整参数会让回报变高。
+
+这里的 `L` 只是用来算更新方向，**不是成绩单**。每一轮的数据和 `w` 都会变，`L` 变小不代表车撑得更久。
+
+#### 第 4 步：算梯度，更新参数
+
+先看最简单的更新方法：
+
+<!-- LaTeX: \theta \leftarrow \theta - \alpha\, g,\quad g = \nabla_\theta L(\theta) -->
+<div class="formula"><math display="block"><mi>θ</mi><mo>←</mo><mi>θ</mi><mo>−</mo><mi>α</mi><mi>g</mi><mo>,</mo><mspace width="1em"/><mi>g</mi><mo>=</mo><msub><mi mathvariant="normal">∇</mi><mi>θ</mi></msub><mi>L</mi><mrow><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo></mrow></math></div>
+
+`g` 是梯度，表示参数怎么变会让 `L` **上升**最快；所以要减去它，往相反方向走。`α` 是学习率，控制一次走多远。
+
+用一个示意例子看概率怎么变。假设当前向右的概率是 60%，抽到的动作也是**向右**。为了方便手算，直接更新网络最后输出的左、右两个分数，学习率取 0.1：
+
+| 权重 | 向右的分数 | 向左的分数 | 向右的概率 |
+| --- | ---: | ---: | ---: |
+| `w = +2` | `+0.1 × 2 × (1 − 0.6) = +0.08` | `−0.08` | 60% → **63.8%** |
+| `w = −2` | `−0.08` | `+0.08` | 60% → **56.1%** |
+
+同一个动作，`w` 为正就更常选，`w` 为负就更少选。真正训练时，这一轮的 N 步会一起算出一个平均梯度，所有状态又共用同一套参数，所以更新后，**某一步的概率不一定按它自己的 `w` 变化**。更新完，这批数据就不再用了，下一轮用新策略重新玩 5 局。
+
+三辆车实际用的是 **Adam**，它会在这个方法的基础上调整步长，讲梯度图时再拆。另外，代码用的是常见的简化写法：折扣已经算进 `G`，没有再按每一步离开局多远额外乘一次折扣。
+
+下面的动画和图都用红、黄、绿三种颜色，**①②③④ 始终指第 10、60、100、120 轮**。
 
 ### 先看动画：曲线上的一个点是怎么来的
 
@@ -104,21 +191,41 @@ CartPole 有两种输法：**杆子倒了，或者车开出轨道**。黄车学�
 
 ### 打折和减基线，到底改了什么？
 
-回到动画 ②，看黄车从上往下数的第二局：车慢慢向左，在第 162 步出轨。我用三种方法给**这同一局**重新算权重。上图是车的位置，下图是每一步动作的权重，两张图的横轴对齐。
+回到动画 ②，看黄车从上往下数的第二局：车慢慢向左，在第 162 步出轨。我用三种方法给**这同一局**重新算权重 `w`。上图是车的位置，下图是每一步动作的权重，两张图的横轴对齐。
 
-![上图是小车逐渐向左出轨的位置，下图是三种算法给每一步的权重](../_assets/rl-fundamentals/exp01_weights.png "数据来自动画 ② 中黄车的第二局。红、黄、绿线是对同一局的三种算法，不是三辆车各跑了一局。绿线减去的基线 67.7，是同一轮 5 局所有步的平均折扣权重。|full|natural")
+![上图是小车逐渐向左出轨的位置，下图是三种算法给每一步的权重](../_assets/rl-fundamentals/exp01_weights.png "数据来自动画 ② 中黄车的第二局。红、黄、绿线是对同一局的三种算法，不是三辆车各跑了一局。绿线减去的基线 67.7，是同一轮 5 局全部 1,388 步的平均回报。|full|natural")
 
 - **🔴 不打折**：第一步的权重是 162，最后一步是 1。同一轮里撑得最久的一局有 376 步，它的第一步权重就是 376，是这一局的 2.3 倍。
 - **🟡 打折**：这两局的第一步变成 80 和 98，只差 1.2 倍。权重变小了，长局和短局的开局动作也更难区分。而且这一局虽然出轨了，每一步的权重仍是正数。
-- **🟢 再减基线**：从 80 到 1 的权重，变成了从 +13 到 −67。**从第 51 步起，权重都变成负数**，更新时会压低这些动作的概率。
+- **🟢 再减基线**：每一步都减去 `b = 67.7`，原来从 80 到 1 的权重，变成了从 +13 到 −67。**从第 51 步起，权重都变成负数**，更新时会压低这些动作的概率。
 
-全是正数时，策略也能学，因为权重大的动作会被推得更多。麻烦在于，每个被抽到的动作都会先被推高一次，真正有用的差别混在里面。减基线去掉的，就是这部分共同的数值。
+**为什么可以减去同一个数？** 还是看向右概率为 60% 的例子。假设不管抽到哪个动作，权重都多加 1，“向右”的分数平均会被推多少？
+
+- 有 60% 的机会抽到向右，推动 `+0.4`。
+- 有 40% 的机会抽到向左，推动 `−0.6`。
+- 平均下来：`0.6 × 0.4 − 0.4 × 0.6 = 0`。
+
+所以，给所有动作的权重加上或减去同一个数，**平均更新方向不变**。但训练时每轮只有 5 局，左右两边的推动不会正好抵消，剩下的就是随机波动。权重全是正数时，策略也能学；减基线是为了去掉这个共同部分带来的波动，让动作之间的差别更明显。
+
+严格来说，这要求 `b` 和抽到的动作无关。这里的 `b` 是用同一批数据算的，会带来一点偏差；数据越多，这个偏差通常越小。
 
 但负权重不等于“这一步推错了”。基线不看车的位置，只看剩下的得分：同一轮里，即使一局撑满 500 步，最后几步的权重也会是负数。一局说明不了哪一步错了，要靠很多局的更新慢慢平均出来。
 
 ### 最后看梯度图：更新信号变小，就更可靠吗？
 
 **梯度图看的是这一轮的更新信号有多大**。把一轮里所有动作的影响合在一起，就得到一个**梯度**，它告诉策略参数往哪个方向改。图里画的是梯度的大小，也就是梯度范数。**它不说明方向对不对，也不是成绩。**
+
+<!-- LaTeX: \|g\|_2 = \sqrt{\sum_j g_j^2} -->
+<div class="formula"><math display="block"><msub><mrow><mo stretchy="false">‖</mo><mi>g</mi><mo stretchy="false">‖</mo></mrow><mn>2</mn></msub><mo>=</mo><msqrt><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>g</mi><mi>j</mi><mn>2</mn></msubsup></msqrt></math></div>
+
+算法是把梯度里的每个数平方、相加，再开方。比如梯度只有两个数 3 和 4，大小就是 `√(9 + 16) = 5`。换成 −3 和 −4，大小还是 5，方向却完全相反。
+
+下图还会用到**权重大小**，它和前面的平均回报 `b` 不是一回事：
+
+<!-- LaTeX: \mathrm{RMS}(w) = \sqrt{\frac{1}{N}\sum_{i=1}^{N} w_i^2} -->
+<div class="formula"><math display="block"><mi mathvariant="normal">RMS</mi><mrow><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><msqrt><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msubsup><mi>w</mi><mi>i</mi><mn>2</mn></msubsup></msqrt></math></div>
+
+算法是把每个 `w` 先平方，再取平均，最后开方。前面两局的 5 个 `w` 直接平均是 0，因为正负抵消了；先平方再算，权重大小约为 **0.74**。它表示这批权重的绝对值大致有多大。
 
 ![上图是三组梯度的大小，下图是梯度除以权重大小后的结果](../_assets/rl-fundamentals/exp01_gradient.png "两张图都取 5 个种子的中位数。纵轴是对数刻度，上下移动同样的距离，代表变化同样的倍数；两张图的刻度比例一致。权重大小指同一轮所有权重的均方根。|full|natural")
 
@@ -128,7 +235,23 @@ CartPole 有两种输法：**杆子倒了，或者车开出轨道**。黄车学�
 
 这也解释了为什么不能拿梯度图猜得分：在 ②③④，黄车的梯度都比红车小，平均得分却没有更高。
 
-**梯度大 10 倍，参数也不会多走 10 倍**。三辆车都用 **Adam**（Adaptive Moment Estimation）更新参数。它会记住每个参数最近的梯度大小，用来调整这次走多远：梯度一直很大，就按比例缩小；梯度一直很小，就按比例放大。第 61–120 轮，红车的梯度约是绿车的 11 倍，参数实际移动的距离只有约 1.8 倍。
+**梯度大 10 倍，参数不一定多走 10 倍**。三辆车都用 **Adam**（Adaptive Moment Estimation）更新参数。对每个参数，它都会记住两个数：
+
+<!-- LaTeX: m \leftarrow 0.9\,m + 0.1\,g -->
+<div class="formula"><math display="block"><mi>m</mi><mo>←</mo><mn>0.9</mn><mi>m</mi><mo>+</mo><mn>0.1</mn><mi>g</mi></math></div>
+
+<!-- LaTeX: v \leftarrow 0.999\,v + 0.001\,g^2 -->
+<div class="formula"><math display="block"><mi>v</mi><mo>←</mo><mn>0.999</mn><mi>v</mi><mo>+</mo><mn>0.001</mn><msup><mi>g</mi><mn>2</mn></msup></math></div>
+
+<!-- LaTeX: \theta \leftarrow \theta - \alpha \frac{\hat m}{\sqrt{\hat v} + \epsilon} -->
+<div class="formula"><math display="block"><mi>θ</mi><mo>←</mo><mi>θ</mi><mo>−</mo><mi>α</mi><mfrac><mover accent="true"><mi>m</mi><mo stretchy="false">^</mo></mover><mrow><msqrt><mover accent="true"><mi>v</mi><mo stretchy="false">^</mo></mover></msqrt><mo>+</mo><mi>ϵ</mi></mrow></mfrac></math></div>
+
+- **`m` 记最近往哪个方向走**：每次保留 90% 的旧值，再加上 10% 的新梯度。
+- **`v` 记最近的梯度有多大**：平方之后没有正负，只剩大小。
+- **`m̂` 和 `v̂`** 是修正后的 `m` 和 `v`。两个数都从 0 开始，前几轮会偏小，所以要修正。
+- **`α = 0.003`** 是学习率；**`ϵ = 0.00001`** 很小，用来避免除以 0。
+
+关键在最后一行的除法。如果每一轮的梯度都变成 10 倍，分子 `m̂` 会变成 10 倍，分母里的 `√v̂` 也会变成 10 倍，两边基本抵消。但如果只是某一轮突然变大，就不会完全抵消。第 61–120 轮，红车的梯度约是绿车的 11 倍，参数实际移动的距离只有约 1.8 倍。
 
 **要看更新可不可靠，得看方向**。我从 5 个种子、三组训练的第 30、60、90 轮，各取一份策略，一共 45 份。每份策略都玩 30 批、每批 5 局，再用三种算法给**同样的数据**算梯度，比较不同批次给出的方向是否一致。1 表示完全一致，0 表示基本无关：
 
@@ -157,15 +280,57 @@ CartPole 有两种输法：**杆子倒了，或者车开出轨道**。黄车学�
 
 ---
 
-## 实验二（概念 5–7）：为什么 Critic 估分最准（`EV = 0.93`），得分反而最差？
+## 实验二（概念 5–7）：为什么 Critic 的 `EV` 最高（`0.93`），得分反而最差？
 
 第二组实验切到连续控制环境 `Pendulum-v1`，加入第二个网络 **Critic `V(s)`**（概念 5）并用 `jax.lax.scan(..., reverse=True)` 手写 **GAE**（概念 6–7），扫描滑块 `λ ∈ {0.0, 0.95, 1.0}`（每批采 1,000 步只更新 1 次梯度，即纯 1-epoch A2C）。
 
+### 先拆公式：Critic 怎么给每一步打分？
+
+绿车不管在什么状态，都减去同一个 `b`。Critic 则根据状态 `s`，估计接下来还能拿多少回报，记作 `V(s)`。
+
+**第 1 步：看这一步比预期好多少。**
+
+<!-- LaTeX: \delta_t = r_t + \gamma V(s_{t+1}) - V(s_t) -->
+<div class="formula"><math display="block"><msub><mi>δ</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mi>V</mi><mrow><mo stretchy="false">(</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo></mrow><mo>−</mo><mi>V</mi><mrow><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow></math></div>
+
+`r + γV(下一步的状态)` 是走完这一步后的新估计，`V(当前状态)` 是走之前的估计。两者的差 `δ` 叫 **TD 误差**：为正，说明比预期好；为负，说明比预期差。
+
+**第 2 步：要不要把后面的意外也算进来？**
+
+<!-- LaTeX: A_t = \delta_t + \gamma\lambda A_{t+1} -->
+<div class="formula"><math display="block"><msub><mi>A</mi><mi>t</mi></msub><mo>=</mo><msub><mi>δ</mi><mi>t</mi></msub><mo>+</mo><mi>γ</mi><mi>λ</mi><msub><mi>A</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></math></div>
+
+`A` 叫**优势**，它取代了实验一的 `w`；算法就是 **GAE**。和算 `G` 一样，从后往前算；`λ` 决定后面的 `δ` 算进来多少。假设最后三步的 `δ` 分别是 `+1`、`−2`、`+3`，然后这一局结束：
+
+| `λ` | 三步的优势 `A` | 怎么理解 |
+| --- | --- | --- |
+| `0` | `+1.00`、`−2.00`、`+3.00` | 只看当前这一步的 `δ` |
+| `0.95` | `+1.77`、`+0.82`、`+3.00` | 后面的 `δ` 也算，但越远影响越小 |
+| `1` | `+1.96`、`+0.97`、`+3.00` | 后面的 `δ` 只按 `γ` 打折 |
+
+看第二步：只看当前一步时是 −2；把下一步的 +3 算进来，就变成了正数。**`λ` 会改变一个动作是被推高还是压低。** `λ` 越小，结果越依赖 Critic 估得准不准；`λ` 越大，用到的真实得分越多，受随机性的影响通常也越大。
+
+**第 3 步：更新两个网络。** 策略网络仍用实验一的 `L`，只是把 `w` 换成归一化后的优势 `Â`：先减去这批 `A` 的平均值，再除以标准差。Critic 则学着让 `V(s)` 接近下面的目标 `R`，两者差得越多，平方误差越大：
+
+<!-- LaTeX: R_t = A_t + V(s_t) -->
+<div class="formula"><math display="block"><msub><mi>R</mi><mi>t</mi></msub><mo>=</mo><msub><mi>A</mi><mi>t</mi></msub><mo>+</mo><mi>V</mi><mrow><mo stretchy="false">(</mo><msub><mi>s</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow></math></div>
+
+**最后看 `EV` 在比什么。**
+
+<!-- LaTeX: \mathrm{EV} = 1 - \frac{\mathrm{Var}(R - V)}{\mathrm{Var}(R)} -->
+<div class="formula"><math display="block"><mi mathvariant="normal">EV</mi><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi mathvariant="normal">Var</mi><mrow><mo stretchy="false">(</mo><mi>R</mi><mo>−</mo><mi>V</mi><mo stretchy="false">)</mo></mrow></mrow><mrow><mi mathvariant="normal">Var</mi><mrow><mo stretchy="false">(</mo><mi>R</mi><mo stretchy="false">)</mo></mrow></mrow></mfrac></math></div>
+
+`Var` 是方差，表示一组数有多分散。`EV = 1`，说明预测误差没有波动；`EV = 0`，说明误差的波动和目标 `R` 本身一样大。误差如果总是固定差同一个数，`EV` 也可以是 1。**`EV` 比的是 `V` 和训练目标 `R`，不是车的得分。** `λ` 不同，`R` 也不同，所以三组的 `EV` 不能直接用来比较谁的 Critic 更好。
+
+补充一点实现细节：Pendulum 每局 200 帧就停，是因为时间到了，不是任务失败。这份代码把它也当作结束，不再加上下一步的 `V`；严格区分时间到和真正结束的实现，这里会继续使用 `V`。
+
+### 再看结果
+
 | `gae_lambda`（5 seeds，80k 步） | 最终 10 轮均分 | Critic `EV`（解释方差） | 优势标准差 `adv_std` | 核心观察 |
 |---|---:|---:|---:|---|
-| `λ = 0.00`（纯 1 步 TD） | `-1363.2 ± 33.0` | **`0.93`** | `0.32` | **最反直觉陷阱**：`EV` 虚高，策略反而越训越差 |
-| `λ = 0.95`（GAE 甜点） | `-1197.5 ± 36.4` | `0.29` | `0.44` | 领先 `λ=0` 约 166 分，方差不到 `λ=1` 的一半 |
-| `λ = 1.00`（蒙特卡洛减基线） | `-1179.6 ± 18.8` | `0.20` | **`0.92`** | 优势方差放大近 3 倍；80k 步仅更新 80 次，三条线均欠训练 |
+| `λ = 0.00`（纯 1 步 TD） | `-1363.2 ± 33.0` | **`0.93`** | `0.32` | **最反直觉**：`EV` 最高，得分却最低 |
+| `λ = 0.95`（GAE 甜点） | `-1197.5 ± 36.4` | `0.29` | `0.44` | 领先 `λ=0` 约 166 分，优势标准差不到 `λ=1` 的一半 |
+| `λ = 1.00`（蒙特卡洛减基线） | `-1179.6 ± 18.8` | `0.20` | **`0.92`** | 优势标准差约为 `λ=0` 的 3 倍（更新前都会归一化）；80k 步仅更新 80 次，三条线均欠训练 |
 
 ![GAE lambda 权衡曲线](../_assets/rl-fundamentals/02_gae_a2c.png "Module 02（纯 JAX）：Pendulum-v1 上 GAE λ 对回报与 Critic 解释方差（EV）的影响（5 seeds）|full|natural")
 
@@ -174,7 +339,7 @@ CartPole 有两种输法：**杆子倒了，或者车开出轨道**。黄车学�
 这张图诚实暴露了两个非常值钱的工程直觉：
 
 1. **为什么红线（`λ = 0.00`）的 `EV = 0.93` 最高，成绩却一路掉到 `-1363`？**
-   `EV`（Explained Variance）衡量 Critic 的预测有多贴近它的训练目标。当 `λ = 0` 时，训练目标 `r_t + γ V(s_{t+1})` 直接拿**Critic 自己预测的下一帧估分**当标准答案——相当于学生自己出题自己批卷，把错误估分自洽地传给了自己（Bootstrapping Bias），`EV` 看似高达 `0.93`，实则把策略越带越偏。
+   把 `λ = 0` 代入上面的公式，`A = δ`，所以 `R = r + γV(s')`，`s'` 是下一步的状态。目标里已经有 Critic 自己对下一步的估计，相当于让它参与给自己出答案。相邻两步的 `V` 往往很接近，`EV` 就容易很高。**这能解释 `EV` 高为什么不代表得分高；至于得分低是不是它造成的，这组实验没有单独验证。**
 2. **为什么三条线都卡在 `-1200` 左右、没把杆子甩起来？**
    因为 1-epoch A2C 每辛辛苦苦采 1,000 步数据，只更新 1 次梯度就全部扔掉，80,000 步总共才更新了 **80 次**。想提速，就必须把同一批采出来的数据**复用刷 10 轮更新**——而这立刻会撞上实验三的“策略跳崖”。
 
@@ -183,6 +348,44 @@ CartPole 有两种输法：**杆子倒了，或者车开出轨道**。黄车学�
 ## 实验三（概念 8–9）：不加 Clip 时的跳崖，与一行 `clip` 的作用
 
 第三组实验回到 `CartPole-v1`，把同一批 512 步采样数据**复用刷 `K = 10` 轮小批量更新**，只动 PPO 的核心安全绳 `--clip-eps`（概念 8–9），同时拉一份 CleanRL 风格的 PyTorch PPO 做跨框架对账。
+
+### 先拆公式：Clip 到底限制了什么？
+
+**第 1 步：新策略变了多少？**
+
+<!-- LaTeX: \rho_i = \frac{\pi_{\mathrm{new}}(a_i \mid s_i)}{\pi_{\mathrm{old}}(a_i \mid s_i)} -->
+<div class="formula"><math display="block"><msub><mi>ρ</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>π</mi><mi mathvariant="normal">new</mi></msub><mrow><mo stretchy="false">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo stretchy="false">|</mo><msub><mi>s</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mrow><mrow><msub><mi>π</mi><mi mathvariant="normal">old</mi></msub><mrow><mo stretchy="false">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo stretchy="false">|</mo><msub><mi>s</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mrow></mfrac></math></div>
+
+采样时，先记下旧策略选这个动作的概率。之后每次更新，都用新概率除以旧概率，得到比值 `ρ`。比如从 50% 变成 65%，`ρ = 1.3`；第一次更新前，新旧策略相同，`ρ = 1`。
+
+**第 2 步：改得太多时，去掉继续改的好处。**
+
+<!-- LaTeX: c_i = \mathrm{clip}(\rho_i,\ 1-\varepsilon,\ 1+\varepsilon) -->
+<div class="formula"><math display="block"><msub><mi>c</mi><mi>i</mi></msub><mo>=</mo><mi mathvariant="normal">clip</mi><mrow><mo stretchy="false">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo>,</mo><mn>1</mn><mo>−</mo><mi>ε</mi><mo>,</mo><mn>1</mn><mo>+</mo><mi>ε</mi><mo stretchy="false">)</mo></mrow></math></div>
+
+<!-- LaTeX: L_{\mathrm{clip}} = -\frac{1}{N}\sum_{i=1}^{N}\min(\rho_i \hat A_i,\ c_i \hat A_i) -->
+<div class="formula"><math display="block"><msub><mi>L</mi><mi mathvariant="normal">clip</mi></msub><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mi mathvariant="normal">min</mi><mrow><mo stretchy="false">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><msub><mover accent="true"><mi>A</mi><mo stretchy="false">^</mo></mover><mi>i</mi></msub><mo>,</mo><msub><mi>c</mi><mi>i</mi></msub><msub><mover accent="true"><mi>A</mi><mo stretchy="false">^</mo></mover><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></math></div>
+
+`clip` 把 `ρ` 限制在 `1 − ε` 到 `1 + ε` 之间，得到 `c`。`min` 再从 `ρÂ` 和 `cÂ` 里选**较小的一个**。当 `ε = 0.1` 时：
+
+| 情况 | 比较后选较小的 | 结果 |
+| --- | --- | --- |
+| Â 为 +1，ρ 为 1.3 | `ρÂ` 是 1.3，`cÂ` 是 1.1，选 **`cÂ`** | 好动作已经提高很多，这一项不再推它继续提高 |
+| Â 为 −1，ρ 为 0.7 | `ρÂ` 是 −0.7，`cÂ` 是 −0.9，选 **`cÂ`** | 差动作已经降低很多，这一项不再推它继续降低 |
+| Â 为 −1，ρ 为 1.3 | `ρÂ` 是 −1.3，`cÂ` 是 −1.1，选 **`ρÂ`** | 差动作反而提高了，仍要把它拉回来 |
+
+看前两行：选中的 `cÂ` 已经是固定的数，`ρ` 再变，它也不变，所以这一项的梯度是 0。**Clip 不是硬性限制概率最多变 10%。** 各个状态共用参数，其他样本的更新仍可能让这个 `ρ` 超出范围。`no_clip` 那组则始终直接用 `ρÂ`。
+
+总损失还要加上 Critic 的误差，并减去一小项**熵**，也就是鼓励策略不要太早只选同一个动作。这两项不受 Clip 限制。
+
+**最后看两个监控数。** `Clip Fraction` 是 `ρ` 超出 `1 ± ε` 的样本比例。`Approx KL` 估计新旧策略差了多少：
+
+<!-- LaTeX: \mathrm{KL} \approx \frac{1}{N}\sum_{i=1}^{N}(\rho_i - 1 - \log\rho_i) -->
+<div class="formula"><math display="block"><mi mathvariant="normal">KL</mi><mo>≈</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mrow><mo stretchy="false">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn><mo>−</mo><mi mathvariant="normal">log</mi><msub><mi>ρ</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></math></div>
+
+`ρ = 1` 时，它是 0；`ρ` 离 1 越远，它越大。比如某个样本的 `ρ = 1.3`，它贡献 `0.3 − log 1.3 ≈ 0.038`。图里的数是所有样本和小批量更新的平均。
+
+### 再看结果
 
 | 方案（5 seeds，50k 步，`K=10`） | 峰值 → 最终均分 | `max_KL` 中位数 | 平均 `clipfrac` | 核心观察 |
 |---|---:|---:|---:|---|
@@ -199,27 +402,54 @@ CartPole 有两种输法：**杆子倒了，或者车开出轨道**。黄车学�
 三张子图合起来看，就是一线 RL 工程师每天排错盯的核心仪表盘：
 - **左图（Return）**：红线 `no_clip` 在 16k 步明明已经学会，19k 步一步迈太大直接跌下悬崖；白色虚线（CleanRL PyTorch）与我们的纯 JAX `clip_0.1` 几乎重合。
 - **中图（`Approx KL` 对数轴）**：四条线按刹车松紧排成完美阶梯，`no_clip` 的策略漂移比 `clip_0.1` 大了 **300 倍**。工程经验上，`approx_kl` 一旦飙过 `0.05–0.1`，通常就是跳崖前兆。
-- **右图（`Clip Fraction`）**：有多少比例的样本撞上了 `1 ± ε` 安全红线。`clip_0.1` 前期拦住了 `5%–14%` 的冲动更新，换来了全场最窄的 `± 7.9` 方差。
+- **右图（`Clip Fraction`）**：有多少样本的 `ρ` 超出了 `1 ± ε`。`clip_0.1` 在前 30% 的训练里，约有 `4%–14%` 的样本超出范围；但像上表第三行那样，超出范围也不一定会被截断。这组最终得分的标准差最小，为 `± 7.9`。
 
 ---
 
-## 实验四（概念 10）：拔掉一个归一化插头，梯度暴涨 425 倍
+## 实验四（概念 10）：关掉观测和奖励归一化，裁剪前的梯度大了 425 倍
 
 最后一组实验在 `Pendulum-v1` 上把 PPO 37 个工程细节里最常被提起的几个保护开关逐一拔掉，同时用**完全相同的 `full_ppo` 代码和超参**一口气跑 10 个随机种子，复现 Henderson et al. (2017) 的随机种子陷阱。
 
-| 消融方案（5 seeds，80k 步） | 最终 10 轮均分 | 梯度范数中位数 | 核心观察 |
+### 先拆公式：三个保护开关分别改了什么？
+
+**观测归一化**，改的是策略网络和 Critic 的输入：
+
+<!-- LaTeX: \hat s = \mathrm{clip}\left(\frac{s-\mu}{\sigma},\ -10,\ 10\right) -->
+<div class="formula"><math display="block"><mover accent="true"><mi>s</mi><mo stretchy="false">^</mo></mover><mo>=</mo><mi mathvariant="normal">clip</mi><mrow><mo>(</mo><mfrac><mrow><mi>s</mi><mo>−</mo><mi>μ</mi></mrow><mi>σ</mi></mfrac><mo>,</mo><mrow><mo>−</mo><mn>10</mn></mrow><mo>,</mo><mn>10</mn><mo>)</mo></mrow></math></div>
+
+`s` 是观测里的一个数，`μ` 和 `σ` 是目前为止它的平均值和标准差。这样，角度和角速度的数值范围会更接近；`clip` 再把结果限制在 −10 到 10 之间。
+
+**奖励归一化**，改的是 Critic 要学的目标有多大：
+
+<!-- LaTeX: \hat r_t = \mathrm{clip}\left(\frac{r_t}{\sigma_R},\ -10,\ 10\right) -->
+<div class="formula"><math display="block"><msub><mover accent="true"><mi>r</mi><mo stretchy="false">^</mo></mover><mi>t</mi></msub><mo>=</mo><mi mathvariant="normal">clip</mi><mrow><mo>(</mo><mfrac><msub><mi>r</mi><mi>t</mi></msub><msub><mi>σ</mi><mi>R</mi></msub></mfrac><mo>,</mo><mrow><mo>−</mo><mn>10</mn></mrow><mo>,</mo><mn>10</mn><mo>)</mo></mrow></math></div>
+
+`σ_R` 不是单步奖励的标准差。代码先从前往后累计 `C = γ × 上一步的 C + 这一步的奖励`，再算目前所有 `C` 的标准差；每局结束后，`C` 回到 0。这里**只除以标准差，不减平均值**，所以不会把负奖励整体平移成正奖励。比如奖励是 −8，`σ_R = 40`，归一化后就是 −0.2。
+
+**梯度裁剪**，改的是交给 Adam 的梯度：
+
+<!-- LaTeX: g \leftarrow g \cdot \min\left(1,\ \frac{0.5}{\|g\|_2}\right) -->
+<div class="formula"><math display="block"><mi>g</mi><mo>←</mo><mi>g</mi><mo>·</mo><mi mathvariant="normal">min</mi><mrow><mo>(</mo><mn>1</mn><mo>,</mo><mfrac><mn>0.5</mn><msub><mrow><mo stretchy="false">‖</mo><mi>g</mi><mo stretchy="false">‖</mo></mrow><mn>2</mn></msub></mfrac><mo>)</mo></mrow></math></div>
+
+梯度大小不超过 0.5 时，保持不变；超过 0.5 时，整体按比例缩小，**方向不变**。比如某次梯度大小是 195.34，所有数都乘以约 0.00256，裁剪后的大小就是 0.5。
+
+**所以，下表的 `0.46` 和 `195.34` 都是裁剪前的梯度。** 关掉观测和奖励归一化时，梯度裁剪仍然开着，交给 Adam 的梯度最多约为 0.5，不是 195。只有 `no_grad_clip_advnorm` 那组关掉了裁剪，同时还关掉了优势归一化，也就是实验二里把 `A` 变成 `Â` 的那一步。
+
+### 再看结果
+
+| 消融方案（5 seeds，80k 步） | 最终 10 轮均分 | 裁剪前梯度范数中位数 | 核心观察 |
 |---|---:|---:|---|
 | `full_ppo`（全开） | **`-1057.3 ± 92.3`** | `0.46` | 稳步爬坡（注：单环境彻底立稳约需 200k–300k 步，此处看早期爬坡信号） |
 | `default_init`（去掉正交 `0.01` 初始化） | `-1067.0 ± 115.9` | `0.64` | 方差略变宽 |
 | `no_grad_clip_advnorm`（去掉梯度裁剪与优势归一化） | `-1097.6 ± 43.8` | `0.21` | 爬坡变慢 |
-| **`no_obs_rew_norm`（去掉观测与奖励归一化）** | **`-1171.9 ± 85.7`** | **`195.34`** | **梯度暴涨 425 倍**，在 `-1600` 负分尺度上原地躺平 |
+| **`no_obs_rew_norm`（去掉观测与奖励归一化）** | **`-1171.9 ± 85.7`** | **`195.34`** | **裁剪前的梯度约为 425 倍**，平均得分最低 |
 
 ![PPO 工程细节消融与 10 种子分叉](../_assets/rl-fundamentals/04_details_and_seeds.png "Module 04（纯 JAX）：Pendulum-v1 工程细节逐项消融与同一 PPO 跑 10 个随机种子的分叉（Welch p=0.0146）|full|natural")
 
 ![实验四细节消融策略物理回放对比](../_assets/rl-fundamentals/demo_exp04_details.gif "实验四 80k 步早期爬坡策略回放：左为关掉观测与奖励归一化，右为完整 PPO（80k 步尚在爬坡初期，彻底甩起立稳见文首 160k 步实录）|full|natural")
 
 两个直接对应概念 10 的硬核结论：
-1. **并不是 37 个细节同等致命，但“数值尺度归一化”是真的救命开关**：在 `Pendulum` 这种原始奖励高达 `-1600` 的环境里，拔掉 `RunningMeanStd` 观测与奖励缩放后，梯度中位数瞬间从 `0.46` 炸到 `195.34`（425 倍），整条红线彻底卡死。
+1. **归一化明显改变了梯度大小，但 425 倍不等于参数多走了 425 倍**：关掉观测和奖励归一化后，裁剪前的梯度中位数从 `0.46` 升到 `195.34`，平均得分从 `-1057.3` 降到 `-1171.9`。这两个开关是同时关掉的，所以分不清各自影响多大；梯度交给 Adam 前又会被裁剪，也不能说得分下降就是这 425 倍造成的。
 2. **同一份代码跑 10 个随机种子，挑前 5 名 vs 后 5 名就能造出“显著突破”**：把 `full_ppo` 的 10 个种子按成绩一分为二，最好 5 个均值 **`-964.9`**，最差 5 个均值 **`-1138.3`**，Welch 独立样本 t 检验直接测出 **`t = 3.34, p = 0.0146 < 0.05`**；而按奇偶随机不挑种子拆分则是 `p = 0.6740`（无差异）。在 RL 里不报多随机种子区间，单次漂亮曲线几乎没有说服力。
 
 ---
