@@ -58,7 +58,7 @@ const cafeCollection = defineCollection({
   schema: baseSchema,
 });
 
-// Club collection - Hobbies, Poker, Recreation
+// Club collection - Wealth, strategy (including poker), people
 const clubCollection = defineCollection({
   type: 'content',
   schema: baseSchema,
