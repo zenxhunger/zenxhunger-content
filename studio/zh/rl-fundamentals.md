@@ -14,7 +14,7 @@ draft: true
 
 在[概念篇](/studio/rl-concepts)的例子里，模型写了 4 步，最后只知道答对了。现在换成一辆小车：模型推了 162 次，最后只知道这一局撑了 162 步。**怎么用这个结果，调整前面的每次推车？**
 
-这一篇讲实验一，会用到 4 个概念：[策略与策略梯度](/studio/rl-concepts#1-策略与策略梯度)、[信用分配](/studio/rl-concepts#2-信用分配)、[回报与折扣因子](/studio/rl-concepts#3-回报与折扣因子)和[基线](/studio/rl-concepts#4-基线)。**不用先读概念篇**，文中都会解释；想快速查一下，再点链接。
+这一篇讲实验一，会用到 4 个概念：[策略与策略梯度](/studio/rl-concepts#1-策略与策略梯度)、[信用分配难题](/studio/rl-concepts#2-信用分配难题)、[回报与折扣因子](/studio/rl-concepts#3-回报与折扣因子)和[基线](/studio/rl-concepts#4-基线)。**不用先读概念篇**，文中都会解释；想快速查一下，再点链接。
 
 实验都在我的 M2 MacBook 上运行。我让 Antigravity + Gemini Neon 帮我用 **JAX** 写了 4 组对照实验，没有套用现成的 RL 库，另外用 PyTorch 的 CleanRL 对照。全部代码都在 [GitHub 仓库 `ai-paper-learning/03_rl_from_scratch`](https://github.com/zenxhunger/ai-paper-learning/tree/main/03_rl_from_scratch)。
 
@@ -32,7 +32,7 @@ REINFORCE（Williams, 1992）把同样的事重复 120 轮：用当前策略玩 
 
 | 小车 | 怎么评价一次推车 | 对应概念 |
 | --- | --- | --- |
-| 🔴 红车 | 从这一步到这局结束，一共拿了多少分 | [1 策略与策略梯度](/studio/rl-concepts#1-策略与策略梯度)、[2 信用分配](/studio/rl-concepts#2-信用分配)、[3 回报](/studio/rl-concepts#3-回报与折扣因子) |
+| 🔴 红车 | 从这一步到这局结束，一共拿了多少分 | [1 策略与策略梯度](/studio/rl-concepts#1-策略与策略梯度)、[2 信用分配难题](/studio/rl-concepts#2-信用分配难题)、[3 回报](/studio/rl-concepts#3-回报与折扣因子) |
 | 🟡 黄车 | 也看从这一步到结束的得分，但越往后越打折 | [3 折扣因子](/studio/rl-concepts#3-回报与折扣因子) |
 | 🟢 绿车 | 和黄车一样打折，再看它比这一轮的平均高多少、低多少 | [4 基线](/studio/rl-concepts#4-基线) |
 
@@ -62,7 +62,7 @@ CartPole 有两种输法：**杆子偏离竖直超过 12°，或者车的位置�
 
 杆子全程最多只偏 5.4°，离 12° 还很远；车却慢慢向左，越过了 −2.4。**这一局里，黄车撑住了杆子，却没留在轨道里。**
 
-可是这局有 162 次推车，每次该负多少责任？是因为最后几步，还是更早就推偏了？这就是概念 2 [**信用分配**](/studio/rl-concepts#2-信用分配)要解决的问题。
+可是这局有 162 次推车，每次该负多少责任？是因为最后几步，还是更早就推偏了？这就是概念 2 [**信用分配难题**](/studio/rl-concepts#2-信用分配难题)要解决的问题。
 
 ## 还是这一局：每个动作的概率，该调高还是调低？
 
