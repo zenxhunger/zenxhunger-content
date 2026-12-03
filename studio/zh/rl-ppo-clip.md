@@ -14,9 +14,9 @@ draft: true
 
 [上一篇](/studio/rl-gae)结尾留了一个问题：每批数据只用来更新一次策略，太浪费了；多用几次，又会怎么样？这一篇是**实验三**，讲 PPO 的 Clip（概念 [8](/studio/rl-concepts#8-策略分布漂移与信任域)、[9](/studio/rl-concepts#9-概率比值截断)），环境换回[第 1 篇](/studio/rl-fundamentals)的 CartPole：每撑住一步得 1 分，满分 500 分。
 
-## 同一批数据，反复用 10 轮
+## 同一批数据，反复用 10 遍
 
-第三组实验回到 `CartPole-v1`，把同一批 512 步采样数据**复用刷 `K = 10` 轮小批量更新**，只动 PPO 的核心安全绳 `--clip-eps`（概念 8–9），同时拉一份 CleanRL 风格的 PyTorch PPO 做跨框架对账。
+第三组实验回到 `CartPole-v1`，把同一批 512 步采样数据**重复用 `K = 10` 遍，每遍分成小批量更新策略**，只动 PPO 的核心安全绳 `--clip-eps`（概念 8–9），同时拉一份 CleanRL 风格的 PyTorch PPO 做跨框架对账。
 
 ## 先拆公式：Clip 到底限制了什么？
 
