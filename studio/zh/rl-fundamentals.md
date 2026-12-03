@@ -10,6 +10,8 @@ seriesId: "rl-fundamentals"
 series: "强化学习实验"
 seriesOrder: 1
 draft: false
+cover: ../_assets/rl-fundamentals/cover.jpg
+coverAlt: "一辆小车撑着一根竖杆，停在长长的轨道上；轨道下的枕木越往前越亮，尽头是一点青绿"
 ---
 
 在[概念篇](/studio/rl-concepts)的例子里，模型做了 4 步，最后只知道答对了。现在换成一辆小车：模型推了 162 次，最后只知道这一局撑了 162 步。**怎么用这个结果，调整前面的每次推车？**
