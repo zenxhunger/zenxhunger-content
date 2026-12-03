@@ -6,7 +6,7 @@ status: "合"
 locale: "zh"
 tags: ["财富"]
 translationKey: "studio/fire-to-fade"
-related: ["cafe/rethinking-homo-deus"]
+related: ["library/rethinking-homo-deus"]
 cover: ../_assets/fire-to-fade/cover.jpg
 coverAlt: "一部发着青光的扶梯载着人们缓缓上行，扶梯脚下，一个人坐在与它脱开的石台上的躺椅里，身体正化作沙粒消散"
 draft: false

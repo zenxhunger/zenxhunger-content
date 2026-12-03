@@ -5,7 +5,7 @@ pubDate: 2026-01-12
 status: "River"
 locale: "en"
 tags: ["Career", "Management", "AI"]
-related: ["library/anbarai", "cafe/rethinking-homo-deus"]
+related: ["library/anbarai", "library/rethinking-homo-deus"]
 cover: ../_assets/manager-to-ic/cover.jpg
 coverAlt: "A level lever: six figures on the left, one on the right backed by a teal shadow of himself"
 draft: false

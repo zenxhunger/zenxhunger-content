@@ -6,7 +6,7 @@ status: "River"
 locale: "en"
 tags: ["Wealth"]
 translationKey: "studio/fire-to-fade"
-related: ["cafe/rethinking-homo-deus"]
+related: ["library/rethinking-homo-deus"]
 cover: ../_assets/fire-to-fade/cover.jpg
 coverAlt: "A teal-lit escalator carries people upward while, at its foot, a man in a lounge chair on a detached stone raft dissolves into sand"
 draft: false
