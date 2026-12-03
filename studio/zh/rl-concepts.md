@@ -12,7 +12,7 @@ seriesHub: true
 seriesTotal: 5
 draft: false
 cover: ../_assets/rl-fundamentals/cover.jpg
-coverAlt: "一辆小车撑着一根竖杆，停在长长的轨道上；轨道下的枕木越往前越亮，尽头是一点青绿"
+coverAlt: "一棵向右展开的搜索树：每一步都分出上百条淡色的试探分支，只有一条青绿色的路径一步步走到最后"
 ---
 
 平时用 AI 写代码、解复杂问题时，我们习以为常地看到它一口气吐出几十上百个字，最后只得到一个结果：答对了，或者答错了——没有任何人替它标出“错的到底是第几个字”。这就是强化学习（Reinforcement Learning, RL）每天面对的局面。
