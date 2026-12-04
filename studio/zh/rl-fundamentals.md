@@ -20,7 +20,7 @@ coverAlt: "一棵向右展开的搜索树：每一步都分出上百条淡色的
 
 每一**步**向左或向右推一次车，撑住就得 1 分。从开局到**杆子偏离竖直超过 12°、车开出 ±2.4 的轨道**，或者撑满 500 步，算一**局**；一局撑了几步，就得几分。随机乱推，一局大约撑 20 步。
 
-![CartPole-v1 训练前后对比动图](../_assets/rl-fundamentals/demo_cartpole.gif "左边随机乱推，约 16 步倒下；右边是训练好的策略，撑满 500 步（用的是第 4 篇的 PPO）|full|natural")
+![CartPole-v1 训练前后对比动图](../_assets/rl-fundamentals/demo_cartpole.gif "左边随机乱推，约 16 步倒下；右边是训练好的策略，撑满 500 步（用 PPO 训练）|full|natural")
 
 ## 三辆车，三种策略
 
