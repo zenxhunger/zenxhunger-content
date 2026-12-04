@@ -1,7 +1,7 @@
 ---
 title: "练得好，是方法好还是运气好？"
 description: "同样 20 个种子，挑 5 个就能证明打折更好，也能证明它更差：怎么检查得分、失败方式和更新方向"
-pubDate: 2026-11-29
+pubDate: 2026-12-04
 status: "起"
 locale: "zh"
 tags: ["AI", "工程"]
@@ -9,7 +9,7 @@ translationKey: "studio/rl-evidence"
 seriesId: "rl-fundamentals"
 series: "强化学习实验"
 seriesOrder: 2
-draft: true
+draft: false
 ---
 
 [上一篇](/studio/rl-fundamentals)讲车**怎么学**：只看一次训练（种子 4 的黄车）的一局，看一局的结果怎么变成策略更新。这一篇讲**怎么判断学得好不好**。上一篇最后说，那次越练越差主要是运气，先给出证据；再换种子，看三辆车到底谁更好。
