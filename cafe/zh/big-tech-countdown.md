@@ -6,6 +6,7 @@ status: "合"
 locale: "zh"
 tags: ["职业", "AI"]
 xUrl: "https://x.com/zenxhunger/status/2137629098893889536"
+rednoteUrl: "https://www.rednote.com/discovery/item/6b323be1000000001002c000?source=webshare&xhsshare=pc_web&xsec_token=ABFuGzQnBBaSNSVcOnAX2LzDgfMUyCXXFCh4n3LV_kBVo=&xsec_source=pc_share"
 related: ["cafe/manager-to-ic", "club/million-dollar-poker-challenge"]
 draft: false
 ---
