@@ -5,6 +5,7 @@ pubDate: 2026-12-31
 status: "合"
 locale: "zh"
 tags: ["职业", "AI"]
+xUrl: "https://x.com/zenxhunger/status/2137629098893889536"
 related: ["cafe/manager-to-ic", "club/million-dollar-poker-challenge"]
 draft: false
 ---

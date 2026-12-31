@@ -24,6 +24,7 @@ const baseSchema = ({ image }: { image: () => z.ZodTypeAny }) => z.object({
   seriesHub: z.boolean().optional(), // 系列入口：首页用它代表整个系列，不编号
   seriesTotal: z.number().int().positive().optional(), // 写在入口里：计划一共几篇（不算入口）
   related: z.array(z.string().min(1)).optional(), // 相关文章的 postKey（collection/slug）
+  xUrl: z.string().url().startsWith('https://x.com/').optional(), // 同一篇也发在 X 上的那条，标题上方给一个链接
   cover: image().optional(), // 卡片/分享用的题图，相对路径指向 _assets
   coverAlt: z.string().optional(),
 }).superRefine((data, ctx) => {
