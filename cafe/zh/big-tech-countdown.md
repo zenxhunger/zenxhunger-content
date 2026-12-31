@@ -27,6 +27,10 @@ draft: false
 
 这堵墙背后藏着一个更残酷的信号：纯技术执行的护城河就已经消失了。过去二十年程序员的时代红利结束了。
 
+看一组 [Anthropic 公布的内部研发自动化指数](https://www.anthropic.com/research/ai-changing-ai-research)：在他们追踪的 542 条 AI 研发工作流里，AI 主导（AL4 及以上，也就是 AI 主导把活做完，人负责监督、纠偏和批准）的占比，2026 年 4 月之前还贴着 0% 走；短短半年多，这个数字冲到了 51%。
+
+![Anthropic R&D Automation Index：AI 研发工作在各自动化级别的占比，AL4 及以上从 2026 年初接近 0% 升到 11 月下旬的 51%](../_assets/big-tech-countdown/03-anthropic-rd-automation-index.png "AI 研发工作在各自动化级别的占比，AL0 是没有 AI 参与，AL5 是完全自动。来源：Anthropic，2026 年 12 月 21 日；放大了原图的字号")
+
 那我退回一线这一步，是不是走错了？
 
 ## 裁员
