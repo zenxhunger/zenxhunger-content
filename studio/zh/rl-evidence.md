@@ -9,7 +9,7 @@ translationKey: "studio/rl-evidence"
 seriesId: "rl-fundamentals"
 series: "强化学习实验"
 seriesOrder: 2
-draft: false
+draft: true
 ---
 
 [上一篇](/studio/rl-fundamentals)讲车**怎么学**：只看一次训练（种子 4 的黄车）的一局，看一局的结果怎么变成策略更新。这一篇讲**怎么判断学得好不好**。上一篇最后说，那次越练越差主要是运气，先给出证据；再换种子，看三辆车到底谁更好。

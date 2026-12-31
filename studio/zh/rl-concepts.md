@@ -10,7 +10,7 @@ seriesId: "rl-fundamentals"
 series: "强化学习实验"
 seriesHub: true
 seriesTotal: 5
-draft: false
+draft: true
 cover: ../_assets/rl-fundamentals/cover.jpg
 coverAlt: "一棵向右展开的搜索树：每一步都分出上百条淡色的试探分支，只有一条青绿色的路径一步步走到最后"
 ---
