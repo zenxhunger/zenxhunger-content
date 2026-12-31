@@ -25,6 +25,8 @@ const baseSchema = ({ image }: { image: () => z.ZodTypeAny }) => z.object({
   seriesTotal: z.number().int().positive().optional(), // 写在入口里：计划一共几篇（不算入口）
   related: z.array(z.string().min(1)).optional(), // 相关文章的 postKey（collection/slug）
   xUrl: z.string().url().startsWith('https://x.com/').optional(), // 同一篇也发在 X 上的那条，标题上方给一个链接
+  // 同一篇在小红书上的笔记。要用「分享 → 复制链接」给的地址（xhslink.com 短链，或带 xsec_token 的）：光有笔记编号的地址，小红书不让打开
+  rednoteUrl: z.string().url().refine((u) => /^https?:\/\/xhslink\.com\//.test(u) || (/^https:\/\/www\.(rednote|xiaohongshu)\.com\//.test(u) && u.includes('xsec_token=')), '小红书链接要用「分享 → 复制链接」给的那种').optional(),
   cover: image().optional(), // 卡片/分享用的题图，相对路径指向 _assets
   coverAlt: z.string().optional(),
 }).superRefine((data, ctx) => {
