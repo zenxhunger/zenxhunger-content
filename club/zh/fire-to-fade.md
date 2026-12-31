@@ -2,8 +2,6 @@
 title: "刻舟求剑：FIRE or FADE"
 description: "4% 安全提款法则的成本究竟是什么？"
 pubDate: 2026-10-18
-updatedDate: 2026-12-31
-revisionNote: "感谢小红书评论区指正：美股变慢时，社会财富也会变慢，已算进模型。取 4% 的份额变化从 −53% 改为 −32%。"
 status: "合"
 locale: "zh"
 tags: ["财富"]

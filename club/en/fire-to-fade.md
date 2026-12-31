@@ -2,8 +2,6 @@
 title: "Marking the Boat: FIRE or FADE"
 description: "In an old Chinese fable, a man drops his sword from a moving boat and marks the spot on its side. Measuring wealth in fixed dollars makes the same mistake: the boat keeps moving."
 pubDate: 2026-10-18
-updatedDate: 2026-12-31
-revisionNote: "Thanks to readers on RedNote: when U.S. stocks slow, society’s wealth slows too, and the model now accounts for it. The change in your share at a 4% withdrawal moves from −53% to −32%."
 status: "River"
 locale: "en"
 tags: ["Wealth"]
