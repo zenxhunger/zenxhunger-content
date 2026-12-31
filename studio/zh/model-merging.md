@@ -5,6 +5,7 @@ pubDate: 2026-11-23
 status: "起"
 locale: "zh"
 tags: ["AI", "工程"]
+rednoteUrl: "https://www.rednote.com/discovery/item/6b0bc362000000000201e000?source=webshare&xhsshare=pc_web&xsec_token=ABYj_Cr8lS0uckgsHcVaHYUmyrFtnnEAtGHjdS6SbFMc4=&xsec_source=pc_share"
 translationKey: "studio/model-merging"
 cover: ../_assets/model-merging/cover.jpg
 coverAlt: "两张结构相同的网格汇成一张，青绿与暖金色的任务纹路在合并后的网格中同时保留"

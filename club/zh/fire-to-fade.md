@@ -5,6 +5,7 @@ pubDate: 2026-10-18
 status: "合"
 locale: "zh"
 tags: ["财富"]
+rednoteUrl: "https://www.rednote.com/discovery/item/6af918830000000014010400?source=webshare&xhsshare=pc_web&xsec_token=ABW-vORdD6QH9ujoPP_V994sq8GaS10TeVK80ZAb-GSHc=&xsec_source=pc_share"
 translationKey: "studio/fire-to-fade"
 related: ["library/rethinking-homo-deus"]
 cover: ../_assets/fire-to-fade/cover.jpg
